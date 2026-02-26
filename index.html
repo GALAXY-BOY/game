@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>Master Tic Tac Toe</title>
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<style>
+
+body{
+    background:linear-gradient(135deg,#020617,#0f172a);
+    color:white;
+    font-family:Arial;
+    text-align:center;
+    margin:0;
+}
+
+/* Start Screen */
+#startScreen{
+    position:fixed;
+    width:100%;
+    height:100%;
+    background:#020617;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+}
+
+/* Game Board */
+#game{
+    width:310px;
+    margin:25px auto;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+}
+
+.box{
+    height:95px;
+    border-radius:14px;
+    background:#0f172a;
+    border:2px solid #38bdf8;
+    font-size:40px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    cursor:pointer;
+    transition:0.25s;
+}
+
+.box:hover{
+    transform:scale(1.05);
+}
+
+/* Overlay Screen */
+#overlay{
+    position:fixed;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.95);
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    font-size:40px;
+}
+
+/* Buttons */
+button{
+    padding:12px 22px;
+    font-size:18px;
+    margin:8px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+}
+
+select{
+    padding:10px;
+    font-size:18px;
+    margin:12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>🔥 Master Tic Tac Toe</h2>
+
+<!-- Start Screen -->
+<div id="startScreen">
+
+<h2>WELCOME PLAYER</h2>
+
+<select id="difficulty">
+<option value="easy">Easy 😃</option>
+<option value="medium">Medium 🙂</option>
+<option value="hard">Hard 😈</option>
+</select>
+
+<button onclick="startGame()">▶ START GAME</button>
+
+</div>
+
+<div id="msg"></div>
+
+<div id="game"></div>
+
+<!-- Game Over Screen -->
+<div id="overlay">
+<div id="resultText"></div>
+<br>
+<button onclick="restartGame()">RESTART</button>
+</div>
+
+<!-- Sounds -->
+<audio id="clickSound"
+src="https://cdn.pixabay.com/audio/2022/03/15/audio_4a0f0f6f79.mp3"></audio>
+
+<audio id="bgMusic" loop
+src="https://cdn.pixabay.com/audio/2022/10/30/audio_8d5c4a6c6c.mp3"></audio>
+
+<script>
+
+let board=Array(9).fill(null);
+let gameActive=false;
+
+let difficulty="easy";
+
+const player="❌";
+const ai="⭕";
+
+const winPattern=[
+ [0,1,2],[3,4,5],[6,7,8],
+ [0,3,6],[1,4,7],[2,5,8],
+ [0,4,8],[2,4,6]
+];
+
+const game=document.getElementById("game");
+const overlay=document.getElementById("overlay");
+const resultText=document.getElementById("resultText");
+
+/* Create Board */
+for(let i=0;i<9;i++){
+ let box=document.createElement("div");
+ box.className="box";
+ box.dataset.index=i;
+ box.onclick=playerMove;
+ game.appendChild(box);
+}
+
+/* Start Game */
+function startGame(){
+
+ difficulty=document.getElementById("difficulty").value;
+
+ document.getElementById("startScreen").style.display="none";
+
+ document.getElementById("bgMusic").play();
+
+ gameActive=true;
+}
+
+/* Sound */
+function playClick(){
+ document.getElementById("clickSound").play();
+}
+
+/* Player Move */
+function playerMove(e){
+
+ if(!gameActive) return;
+
+ let index=e.target.dataset.index;
+
+ if(board[index]) return;
+
+ playClick();
+
+ board[index]=player;
+ e.target.innerHTML=player;
+
+ if(checkWin(player)){
+  showGameOver("🎉 YOU WIN");
+  return;
+ }
+
+ if(board.every(x=>x)){
+  showGameOver("🤝 DRAW");
+  return;
+ }
+
+ setTimeout(aiMove,120);
+}
+
+/* AI Move */
+function aiMove(){
+
+ if(!gameActive) return;
+
+ let move=bestMoveAI();
+
+ if(move===null) return;
+
+ board[move]=ai;
+ document.querySelector(`[data-index='${move}']`).innerHTML=ai;
+
+ if(checkWin(ai)){
+  showGameOver("🤖 YOU LOSS");
+ }
+
+ if(board.every(x=>x)){
+  showGameOver("🤝 DRAW");
+ }
+}
+
+/* AI Logic */
+function bestMoveAI(){
+
+ let bestScore=-Infinity;
+ let move=null;
+
+ board.forEach((v,i)=>{
+  if(v===null){
+
+   board[i]=ai;
+   let score=minimax(board,false,-Infinity,Infinity);
+   board[i]=null;
+
+   if(score>bestScore){
+    bestScore=score;
+    move=i;
+   }
+  }
+ });
+
+ return move;
+}
+
+/* Minimax Alpha Beta */
+function minimax(state,isMax,alpha,beta){
+
+ if(checkWin(player)) return -10;
+ if(checkWin(ai)) return 10;
+ if(state.every(x=>x)) return 0;
+
+ if(isMax){
+
+  let best=-Infinity;
+
+  for(let i=0;i<9;i++){
+   if(state[i]===null){
+
+    state[i]=ai;
+    best=Math.max(best,minimax(state,false,alpha,beta));
+    state[i]=null;
+
+    alpha=Math.max(alpha,best);
+    if(beta<=alpha) break;
+   }
+  }
+
+  return best;
+ }
+ else{
+
+  let best=Infinity;
+
+  for(let i=0;i<9;i++){
+   if(state[i]===null){
+
+    state[i]=player;
+    best=Math.min(best,minimax(state,true,alpha,beta));
+    state[i]=null;
+
+    beta=Math.min(beta,best);
+    if(beta<=alpha) break;
+   }
+  }
+
+  return best;
+ }
+}
+
+/* Win Check */
+function checkWin(symbol){
+
+ return winPattern.some(pattern=>{
+  return pattern.every(i=>board[i]===symbol);
+ });
+}
+
+/* Game Over */
+function showGameOver(text){
+
+ gameActive=false;
+
+ overlay.style.display="flex";
+ resultText.innerHTML=text;
+}
+
+/* Restart Game */
+function restartGame(){
+
+ board.fill(null);
+ gameActive=true;
+
+ overlay.style.display="none";
+
+ document.querySelectorAll(".box").forEach(b=>{
+  b.innerHTML="";
+ });
+}
+
+</script>
+
+</body>
+</html>
